@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>杆法研究室 · Cue Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1116;color:#edf3f6;font:14px/1.6 system-ui,sans-serif;--m:#64e4bd;--line:#2b353e}header,main{width:min(1260px,94%);margin:auto}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:80px;border-bottom:1px solid var(--line)}strong{font-size:20px}small,.muted{color:#98a9b7}small{font-size:12px;letter-spacing:1px}i{font-style:normal;color:var(--m)}.logo{display:inline-grid;place-items:center;background:var(--m);color:#101a20;border-radius:50%;width:34px;height:34px;margin-right:10px;box-shadow:inset -4px -5px 0 #0002}main{display:grid;grid-template-columns:1fr 294px;gap:24px;margin-top:28px}section{min-width:0}button,select{font:inherit;color:inherit;cursor:pointer;background:#1b242d;border:1px solid #34404b;border-radius:9px;padding:8px 14px}button:hover,select:hover{border-color:var(--m)}button:disabled,select:disabled{opacity:.5;cursor:default}nav{justify-content:flex-start;flex-wrap:wrap}nav button{color:#aab8c4;background:transparent;border-color:transparent}.active,#apply{color:var(--m);background:#17342f;border-color:#296456}#reset{margin-left:auto}canvas{display:block;width:100%;touch-action:none;cursor:crosshair;margin:18px auto 12px;filter:drop-shadow(0 10px 9px #0005)}aside,article{background:#151c23;border:1px solid var(--line);border-radius:18px;padding:22px}aside{align-self:start}h2,h3,p{margin:0}h2{font-size:18px}h3{font-size:14px}hr{border:0;border-top:1px solid var(--line);margin:21px 0}input{accent-color:var(--m);cursor:pointer}input[type=range]{width:100%;margin:15px 0 0}b{color:var(--m);font-size:19px;font-variant-numeric:tabular-nums}#spin{width:148px;height:148px;border-radius:50%;margin:25px auto;position:relative;background:radial-gradient(circle at 35% 23%,white,#e4e8ec 48%,#9ba7b2 77%,#606973);box-shadow:0 10px 15px #0006;touch-action:none;cursor:crosshair}#spin:before{content:"";position:absolute;inset:14%;border:1px dashed #798793;border-radius:50%;background:linear-gradient(#82909b,#82909b) center/100% 1px no-repeat,linear-gradient(#82909b,#82909b) center/1px 100% no-repeat}#dot{position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border-radius:50%;background:#ed5947;border:2px solid white;box-shadow:0 1px 5px #0006}#spin span{position:absolute;color:#aab7c3;font-size:12px;transform:translate(-50%,-50%)}#center{padding:2px 8px;font-size:12px}#shoot{background:var(--m);font-weight:bold;color:#09261e;width:100%;font-size:17px;padding:12px;margin-top:20px}article{margin:18px 0}p{color:#adbbc7;margin-top:9px}#tip{color:#ffd18a}label{white-space:nowrap}summary{cursor:pointer;color:#adbbc7}details{margin-bottom:30px}select{max-width:145px}
+@media(max-width:900px){main{grid-template-columns:1fr;gap:0;margin-top:14px}aside{grid-row:2;margin-bottom:24px}header{height:60px}header small{display:none}button,select{padding:6px 9px}nav{gap:3px}article{padding:14px}.row{flex-wrap:wrap}#spin{width:110px;height:110px}body{font-size:13px}strong{font-size:17px}}
+
+[hidden]{display:none!important}
+#score{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.player{background:#151c23;border:1px solid var(--line);border-radius:12px;padding:12px}
+.player.active{border-color:var(--m)}
+.rack{display:flex;gap:4px;margin-top:7px}
+.rack span{width:clamp(15px,2vw,25px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:bold 11px Arial;color:white;text-shadow:0 1px 2px #000}
+#turn{font-weight:bold;color:var(--m)}
+#matchbar button{padding:6px 10px}
+@media(max-width:630px){header{flex-wrap:wrap;height:auto;padding:10px 0}header strong{width:100%}.player{padding:7px}.rack{gap:2px}#score{gap:5px}}
+#board{background:linear-gradient(110deg,#16332f,#151d26 55%,#30291f);border:1px solid #35423f;border-radius:14px;margin:12px 0;padding:10px 14px}
+#board .totals{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.totals>span{display:flex;align-items:center;gap:12px;font-weight:bold}
+.totals>span:first-child{justify-content:end}
+.totals b{font-size:32px;line-height:1.2}
+#cpuWins{color:#ffd179}
+#round{text-align:center;font-size:13px;color:#cfdae0}
+#history{display:flex;justify-content:center;gap:5px;margin-top:5px}
+#history i{width:13px;height:5px;border-radius:3px;background:#52606d}
+#history .human{background:var(--m)}
+#history .cpu{background:#ffd179}
+#formatNote{text-align:center;color:#acbcc7;font-size:12px;margin-top:6px}
+#matchbar #next{background:var(--m);color:#10241e;font-weight:bold}
+@media(max-width:560px){#matchbar .row{gap:5px}#matchbar select,#matchbar button{font-size:12px;padding:6px}#board{padding:10px 4px}#board .totals{gap:9px}.totals>span{gap:6px}}
+#fine{position:relative;display:block;width:100%;height:48px;margin:10px 0 5px;overflow:hidden;touch-action:none;user-select:none;cursor:ew-resize;background:linear-gradient(#0b1015,#24313a 50%,#0b1015);padding:0}
+#fine:disabled{cursor:default}
+#fine::before,#fine::after{content:"";position:absolute;inset:0}
+#fine::before{background:repeating-linear-gradient(90deg,#c3d3df 0 2px,transparent 2px 40px) center/40px 26px repeat-x,repeating-linear-gradient(90deg,#8295a5 0 1px,transparent 1px 8px) center/8px 13px repeat-x;background-position:calc(50% + 19px + var(--offset,0px)) center,calc(50% + 3px + var(--offset,0px)) center}
+#fine::after{background:linear-gradient(90deg,#0b1015,transparent 25% 75%,#0b1015),linear-gradient(var(--m),var(--m)) center/3px 100% no-repeat}
+#fineHelp{display:block;text-align:center;letter-spacing:0}
+#angle{font-variant-numeric:tabular-nums;color:var(--m)}
+</style>
+<header><strong><span class="logo">8</span>杆法研究室　<small>CUE LAB</small></strong><nav><button id="vs">八球对战</button><button id="solo">单球练习</button></nav><label><input id="guide" type="checkbox" checked> 轨迹预览</label></header>
+<main><section>
+<div id="matchbar">
+<div class="row"><select id="format" aria-label="比赛赛制"><option value="5">五局三胜</option><option value="7">七局四胜</option></select><select id="level" aria-label="机器人难度"><option>入门机器人</option><option selected>标准机器人</option><option>高手机器人</option></select><button id="newgame">↻ 重开比赛</button></div>
+<div id="board" aria-live="polite"><div class="totals"><span>你 <b id="myWins"></b></span><div id="round"><div id="roundText"></div><div id="history"></div></div><span><b id="cpuWins"></b> 机器人</span></div><div id="formatNote"></div></div>
+<div class="row"><span id="turn" aria-live="polite"></span><div id="toss" hidden><button id="heads" class="active">猜正面</button> <button id="tails">猜反面</button></div><button id="next" hidden>下一局 →</button></div>
+<div id="score"><div class="player"></div><div class="player"></div></div></div>
+<nav id="presets"><button>经典切球</button><button>直线低杆</button><button>贴库切球</button><button>长台进攻</button><button id="reset">↺ 复位</button></nav>
+<div id="hand" class="row active" style="padding:10px 14px;border-radius:10px" hidden><span id="handText" role="status"></span><button id="place"></button></div>
+<canvas id="table" width="1920" height="1020"></canvas>
+<div class="row muted"><span id="status">拖动白球或黄球摆位，拖动台面瞄准</span><span id="legend"><i>●</i> 母球走位　<span style="color:#ffca59">●</span> 目标球</span></div>
+<div id="rules"><label><input type="checkbox" id="strictRail"> 严格碰库规则（未进球时，首次碰球后须有球碰库）</label><p>拖动台面瞄准，调整力度和击点后击球。获得自由球时可点击空位摆球，也可直接拖动白球。</p>
+<details><summary>简化八球规则</summary><p>赛前猜硬币，猜中你先开球，猜错机器人先开球。此后双方轮流开球。开球进彩球可续杆，开球不分组，黑八进袋重置到台面。之后首颗合法进袋的彩球决定分组，打进己方球继续。未碰球、先碰错球或母球落袋，判对手自由球。默认先碰合法目标球且母球未落袋时，未进球只换人。开启严格碰库规则后，未进球且首次碰球后没有球碰库也算犯规。清空己方球后，下一杆合法打进黑八即胜，提前或犯规打进黑八判负。无需报袋。</p></details></div><article><div class="row"><h2><i>◎</i>　球型解法</h2><select id="pocket"><option value="-1">自动选袋</option></select><button id="apply">应用解法</button></div>
+<p id="tip"></p><p id="reason"></p></article>
+<details><summary>练习说明与模拟范围</summary><p>点袋口指定目标袋。预览线随当前参数变化，虚线圆是碰撞时的母球位置。击球后按复位重试，或继续打剩下的球。空格键击球。</p><p>击点数值为训练圆内的相对偏移。上旋跟进，下旋回拉，左右塞主要改变母球碰库后的方向。采用简化的平面碰撞、减速和旋转衰减模型，未模拟跳球、弧线和真实台呢差异。推荐仅搜索直切进袋，优先避开母球落袋，力度为本模拟器刻度。</p></details>
+</section>
+<aside><h2>击球控制</h2><hr>
+<div class="row"><h3>击打力度</h3><b id="percent"></b></div>
+<input type="range" min="1" max="100" id="power" value="48" aria-label="击打力度"><div class="row muted"><small>轻推</small><small>强击</small></div><hr>
+<div class="row"><h3>母球击点</h3><button id="center">回中</button></div>
+<div id="spin"><span style="left:50%;top:-10%">高杆</span><span style="left:50%;top:110%">低杆</span><span style="left:-14%;top:50%">左塞</span><span style="left:114%;top:50%">右塞</span><div id="dot"></div></div>
+<div style="text-align:center"><i id="spintext"></i></div><hr>
+<div class="row"><h3>瞄准微调</h3><small id="angle"></small></div>
+<button id="fine" type="button" role="slider" aria-label="瞄准微调" aria-describedby="fineHelp" aria-valuemin="0" aria-valuemax="360"></button>
+<small id="fineHelp">左右滑动或滚动鼠标 · 每格 0.01°</small>
+<button id="shoot">击 球　↗</button></aside></main>
+<script>
+const $=id=>document.getElementById(id),canvas=$('table'),c=canvas.getContext('2d'),{hypot:H,cos:C,sin:S,atan2:A,PI}=Math
+const holes=[[0,0],[450,-4],[900,0],[0,450],[450,454],[900,450]],names=['左上袋','上中袋','右上袋','左下袋','下中袋','右下袋'],layouts=[[218,308,604,174],[450,355,450,155],[204,122,622,19],[113,374,672,80]]
+names.forEach((n,i)=>$('pocket').add(new Option(n,i)))
+let pos,start,a,x,y,rec,frame,drag,idx,preview
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
+function simulate(angle,p,s,t){
+ let balls=[0,2].map(i=>({x:pos[i],y:pos[i+1],u:0,v:0,hole:-1})),[w,o]=balls
+ w.u=C(angle)*p*.14;w.v=S(angle)*p*.14
+ let path=[],hit=null,side=s,follow=t,rails=0
+ for(let k=0;k<1200;k++){
+ path.push(balls.map(b=>[b.x,b.y,b.hole]))
+ if(!balls.some(b=>H(b.u,b.v)>0))break
+ for(let j=0;j<4;j++){
+ for(let b of balls){
+ let speed=H(b.u,b.v)
+ if(!speed)continue
+ b.x+=b.u/4;b.y+=b.v/4
+ let h=holes.findIndex(([X,Y])=>H(X-b.x,Y-b.y)<(X===450?21:24))
+ if(h>=0){b.hole=h;b.u=b.v=0;continue}
+ let kick=b===w?side*speed*.34:0
+ if(b.x<11||b.x>889){b.x=clamp(b.x,11,889);b.v+=Math.sign(b.u)*kick;b.u*=-.81;if(b===w){side*=.53;rails++}}
+ if(b.y<11||b.y>439){b.y=clamp(b.y,11,439);b.u-=Math.sign(b.v)*kick;b.v*=-.81;if(b===w){side*=.53;rails++}}
+ let f=Math.max(0,1-.006/H(b.u,b.v));b.u*=f;b.v*=f
+ }
+ let dx=o.x-w.x,dy=o.y-w.y,d=H(dx,dy)
+ if(d<22&&w.hole<0&&o.hole<0){
+ dx/=d;dy/=d
+ let q=(w.u-o.u)*dx+(w.v-o.v)*dy
+ if(q>0){
+ if(!hit)hit=[w.x,w.y,rails]
+ let impulse=q*(.98-.59*follow)
+ w.u-=dx*impulse;w.v-=dy*impulse;o.u+=dx*q*.98;o.v+=dy*q*.98;follow=0
+ }}
+ follow*=.998;side*=.999
+ }}
+ return {path,hit,w,o}
+}
+function solve(){
+ let [u,v,m,n]=pos,best=Infinity;rec=null
+ holes.forEach(([X,Y],i)=>{
+ if(+$('pocket').value>=0&&+$('pocket').value!==i)return
+ let dir=A(Y-n,X-m),gx=m-22*C(dir),gy=n-22*S(dir),angle=A(gy-v,gx-u),cut=C(angle-dir)
+ if(cut<=.05||gx<10||gx>890||gy<10||gy>440)return
+ let base=Math.ceil(Math.sqrt(.048*(H(gx-u,gy-v)+H(X-m,Y-n)/(.96*cut*cut)))/.14)
+ for(let p=Math.max(15,base+2);p<=100;p+=5){
+ for(let [s,t] of [[0,idx===1?-.8:0],[0,-.5],[0,.45],[-.55,0],[.55,0]]){
+ let r=simulate(angle,p,s,t)
+ if(r.o.hole!==i||r.w.hole>=0||!r.hit||r.hit[2])continue
+ let score=p+14*(1-cut)+H(r.w.x-450,r.w.y-225)/80+Math.abs(s)*2+(idx===1?Math.abs(t+.8)*10:Math.abs(t))
+ if(score<best){best=score;rec={angle,p,s,t,i,cut,gx,gy}}
+ }
+ if(rec?.i===i)break
+ }
+ })
+ $('apply').disabled=!rec
+ $('tip').textContent=rec?names[rec.i]+'　·　力度 '+rec.p+'%　·　'+label(rec.s,rec.t):'未找到能安全进袋的直切路线'
+ $('reason').textContent=rec?'切角约 '+Math.round(Math.acos(rec.cut)*180/PI)+'°。'+(rec.cut<.8?'薄切时目标球分到的速度较少，需要加力。':'瞄准黄球后方的虚线圆心。')+(rec.t<0?'低杆让母球碰球后回拉。':rec.t>0?'高杆让母球继续跟进。':rec.s?'加塞调整碰库后的走位。':'中杆可减少旋转对走位的影响。'):'尝试自动选袋，或移动母球，让它更接近目标球与袋口的连线。'
+}
+function label(s,t){return [(t? (t>0?'高杆':'低杆')+Math.round(Math.abs(t)*100)+'%':''),(s?(s>0?'右塞':'左塞')+Math.round(Math.abs(s)*100)+'%':'')].join(' ').trim()||'中杆'}
+c.setTransform(2,0,0,2,60,60)
+function circle(X,Y,r,color,stroke){c.beginPath();c.arc(X,Y,r,0,PI*2);if(color){c.fillStyle=color;c.fill()}if(stroke){c.strokeStyle=stroke;c.stroke()}}
+function box(X,Y,W,L,r,color){c.beginPath();c.roundRect(X,Y,W,L,r);c.fillStyle=color;c.fill()}
+function draw(state){
+ c.clearRect(-30,-30,960,510)
+ box(-30,-30,960,510,33,'#926345');box(-27,-27,954,504,31,'#482d23');box(-15,-15,930,480,23,'#063f38');box(-11,-11,922,472,18,'#188377')
+ let g=c.createRadialGradient(450,215,20,450,215,510);g.addColorStop(0,'#12887a');g.addColorStop(1,'#07564f')
+ c.shadowColor='#001d1a';c.shadowBlur=18;box(0,0,900,450,8,g);c.shadowBlur=0
+ for(let k=1;k<8;k++)if(k!==4)for(let Y of [-21,471])circle(k*112.5,Y,2.1,'#dfcda7')
+ for(let X of [-21,921])for(let k=1;k<4;k++)circle(X,k*112.5,2.1,'#dfcda7')
+ c.fillStyle='#ffffff26';c.fillRect(224.5,0,1,450);circle(675,225,3,'#ffffff44')
+ holes.forEach(([X,Y],i)=>{c.lineWidth=3;circle(X,Y,21,'#070c10',rec?.i===i?'#ffd276':'#222828');circle(X,Y,17,'#030608')})
+ if(!state){
+ let [u,v]=game?game.balls[0]:pos
+ c.save();c.translate(u,v);c.rotate(a)
+ box(-385,-5,360,10,3,'#e5bc80');box(-385,-5,150,10,3,'#20252a');box(-237,-5,9,10,0,'#e6d9ba');box(-38,-5,12,10,0,'#fef5df');box(-26,-5,4,10,1,'#59a5bf');c.restore()
+ if(game){
+ if(game.free&&!game.turn&&!game.over){c.lineWidth=2.5;circle(u,v,18,null,'#97ffdb')}
+ if(!game.placing)aimLine()
+ }else if($('guide').checked){
+ for(let i of [0,1]){
+ c.beginPath();c.setLineDash(i?[]:[6,5]);c.lineWidth=2;c.strokeStyle=i?'#ffd36c':'#a3ffe4'
+ for(let f of preview.path)c.lineTo(f[i][0],f[i][1])
+ c.stroke()}
+ c.setLineDash([4,3]);c.lineWidth=1.5
+ if(preview.hit)circle(...preview.hit.slice(0,2),11,null,'white')
+ c.setLineDash([])
+ }else{c.beginPath();c.moveTo(u,v);c.lineTo(u+C(a)*65,v+S(a)*65);c.strokeStyle='white';c.stroke()}
+ state=game?game.balls:preview.path[0]
+ }
+ state.forEach(([X,Y,h],i)=>{
+ if(h>=0)return
+ if(game&&i){paintBall(X,Y,i);return}
+ let g=c.createRadialGradient(X-4,Y-5,1,X,Y,12)
+ g.addColorStop(0,'white');g.addColorStop(.45,i?'#ffcf37':'#fff');g.addColorStop(1,i?'#cf7300':'#abbec7')
+ c.shadowColor='#001915aa';c.shadowOffsetY=5;c.shadowBlur=7;circle(X,Y,11,g);c.shadowBlur=c.shadowOffsetY=0
+ if(i){circle(X,Y,5.7,'white');c.fillStyle='#202328';c.font='bold 9px Arial';c.textAlign='center';c.fillText('1',X,Y+3)}
+ })
+}
+function update(){
+ $('percent').textContent=$('power').value+'%'
+ $('spintext').textContent=label(x,y)
+ $('dot').style.left=50+x*36+'%';$('dot').style.top=50-y*36+'%'
+ const deg=(Math.round(-a*18000/PI)%36000+36000)%36000/100
+ $('angle').textContent=deg.toFixed(2)+'°'
+ fine.setAttribute('aria-valuenow',deg)
+ fine.setAttribute('aria-valuetext',deg.toFixed(2)+'°')
+ fine.style.setProperty('--offset',((deg*800)%40)+'px')
+ if(!game)preview=simulate(a,+$('power').value,x,y);draw()
+}
+function apply(){if(rec){a=rec.angle;x=rec.s;y=rec.t;$('power').value=rec.p}update()}
+function load(i){
+ frame=null;lock(false);$("status").textContent=hint;idx=i;pos=start=layouts[i].slice();$('pocket').value=-1
+ Array.from($('presets').children).forEach((b,k)=>b.classList.toggle('active',i===k))
+ solve();apply()
+}
+Array.from($('presets').children).slice(0,4).forEach((b,i)=>b.onclick=()=>load(i))
+$('apply').onclick=apply
+$('pocket').onchange=()=>{solve();apply()}
+$('center').onclick=()=>{x=y=0;update()}
+$('power').oninput=$('guide').onchange=update
+const fine=$('fine')
+let lastX=0,scrollRemainder=0,lastScroll=0
+function nudge(steps){
+ if(!steps||fine.disabled||frame||game&&(game.pending||game.turn||game.over))return
+ a=(a-steps*PI/18000)%(2*PI)
+ update()
+}
+fine.onpointerdown=e=>{
+ if(drag!=null||e.button!==0||fine.disabled)return
+ drag='fine';lastX=e.clientX
+ fine.setPointerCapture(e.pointerId)
+}
+fine.onpointermove=e=>{
+ if(drag!=='fine'||!fine.hasPointerCapture(e.pointerId))return
+ const steps=Math.trunc((e.clientX-lastX)/8)
+ lastX+=steps*8
+ nudge(steps)
+}
+fine.onlostpointercapture=()=>{if(drag==='fine')drag=null}
+fine.addEventListener('wheel',e=>{
+ if(fine.disabled||e.ctrlKey||drag!=null)return
+ e.preventDefault()
+ const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:-e.deltaY
+ if(e.timeStamp-lastScroll>200||delta*scrollRemainder<0)scrollRemainder=0
+ lastScroll=e.timeStamp
+ scrollRemainder+=e.deltaMode?Math.sign(delta):clamp(delta/40,-1,1)
+ const steps=Math.trunc(scrollRemainder)
+ scrollRemainder-=steps
+ nudge(steps)
+},{passive:false})
+fine.onkeydown=e=>{
+ if(['ArrowLeft','ArrowDown','ArrowRight','ArrowUp'].includes(e.key)){
+ e.preventDefault()
+ nudge(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1)
+ }
+}
+const hint=$('status').textContent
+function lock(v){$('strictRail').disabled=v;document.querySelectorAll('aside button,aside input,#guide,#presets button,article button,article select').forEach(b=>b.disabled=v&&b.id!=='reset');$('apply').disabled=v||!rec}
+$('reset').onclick=()=>{frame=null;lock(false);pos=start.slice();solve();update();$('status').textContent=hint}
+function point(e){let r=e.currentTarget.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+function move(e){
+ if(frame||drag==null)return
+ let [u,v]=point(e)
+ if(game&&drag!=='spin'){
+ u=u*960-30;v=v*510-30
+ let w=game.balls[0]
+ if(drag==='white'){
+ if(clearSpot(u,v)){
+ game.balls[0]=[u,v,-1]
+ if(game.placing){game.placing=false;handUI()}
+ }else if(game.placing)$('handText').textContent='此处无法摆球，请避开袋口、库边和其他球'
+ }
+ else a=A(v-w[1],u-w[0])
+ }else if(drag==='spin'){
+ u=(u-.5)/.36;v=(.5-v)/.36;let l=Math.max(1,H(u,v));x=Math.abs(u)<.035?0:u/l;y=Math.abs(v)<.035?0:v/l
+ }else{
+ u=u*960-30;v=v*510-30
+ if(drag===4)a=A(v-pos[1],u-pos[0])
+ else{
+ u=clamp(u,11,889);v=clamp(v,11,439)
+ if(H(u-pos[2-drag],v-pos[3-drag])<22||holes.some(([X,Y])=>H(X-u,Y-v)<25))return
+ pos=pos.slice();pos[drag]=u;pos[drag+1]=v;start=pos.slice()
+ $('presets').querySelector('.active')?.classList.remove('active');idx=-1
+ }
+ }
+ update()
+}
+for(let el of [canvas,$('spin')]){
+ el.onpointerdown=e=>{
+ if(frame||drag!=null||game&&(game.pending||game.turn||game.over))return
+ let [u,v]=point(e);u=u*960-30;v=v*510-30
+ if(game&&el===canvas){
+ let w=game.balls[0]
+ drag=game.free&&(game.placing||H(u-w[0],v-w[1])<25)?'white':'aim'
+ }else if(el===canvas){
+ let i=holes.findIndex(([X,Y])=>H(X-u,Y-v)<23)
+ if(i>=0){$('pocket').value=i;$('pocket').onchange();return}
+ drag=H(u-pos[0],v-pos[1])<24?0:H(u-pos[2],v-pos[3])<24?2:4
+ }else drag='spin'
+ el.setPointerCapture(e.pointerId);move(e)
+ }
+ el.onpointermove=move
+ el.onlostpointercapture=()=>{if(drag===0||drag===2){solve();apply()}drag=null}
+}
+$('shoot').onclick=()=>{
+ if(frame||drag!=null)return
+ if(game){if(!game.pending&&!game.turn&&!game.over)fire();return}
+ lock(true);let r=preview,t=performance.now();frame=r;$('status').textContent='击球中…'
+ function tick(now){
+ if(frame!==r)return
+ let i=Math.min(r.path.length-1,Math.floor((now-t)*.12));draw(r.path[Math.max(0,i)])
+ if(i<r.path.length-1)return requestAnimationFrame(tick)
+ if(r.w.hole>=0||r.o.hole>=0){$('status').textContent=(r.w.hole>=0?'母球落袋，犯规':'进球！'+names[r.o.hole])+' · 点击复位再练一次';document.querySelectorAll('nav button').forEach(b=>b.disabled=false)}
+ else{frame=null;lock(false);pos=[r.w.x,r.w.y,r.o.x,r.o.y];solve();update();$('status').textContent=(r.hit?'未进袋':'未碰到目标球')+' · 可继续击球或复位'}
+ }
+ requestAnimationFrame(tick)
+}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('shoot').click()}})
+let game
+const colors=['','#f4b71b','#2366db','#e63635','#8c47bc','#fc761b','#109961','#932234','#171922']
+const hue=n=>colors[n>8?n-8:n]
+function paintBall(u,v,n){
+ c.shadowColor='#00191599';c.shadowOffsetY=4;c.shadowBlur=6
+ circle(u,v,11,n>8?'white':hue(n));c.shadowBlur=c.shadowOffsetY=0
+ c.save();c.clip()
+ if(n>8)box(u-12,v-7,24,14,0,hue(n))
+ let g=c.createRadialGradient(u-4,v-6,0,u,v,12)
+ g.addColorStop(0,'#ffffffae');g.addColorStop(.55,'#ffffff00');g.addColorStop(1,'#0006')
+ circle(u,v,11,g);circle(u,v,6.3,'white')
+ c.fillStyle='#151822';c.font='bold 9px Arial';c.textAlign='center';c.fillText(n,u,v+3);c.restore()
+}
+function aimLine(){
+ let [u,v]=game.balls[0],dx=C(a),dy=S(a),guide=$('guide').checked
+ let len=guide?Math.min((dx>0?889-u:11-u)/(dx||1e-10),(dy>0?439-v:11-v)/(dy||1e-10)):55,target
+ game.balls.forEach(([X,Y,h],n)=>{
+ if(!n||h>=0)return
+ let p=(X-u)*dx+(Y-v)*dy,q=(X-u)*dy-(Y-v)*dx
+ if(p>0&&Math.abs(q)<22&&p-Math.sqrt(484-q*q)<len){len=Math.max(0,p-Math.sqrt(484-q*q));target=n}
+ })
+ let X=u+len*dx,Y=v+len*dy
+ c.lineWidth=1.6;c.strokeStyle='#ffffffbd';c.setLineDash([6,5]);c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.stroke();c.setLineDash([])
+ if(guide&&target){
+ let [m,n]=game.balls[target]
+ circle(X,Y,11,null,targets().includes(target)?'#92ffdc':'#ff826f')
+ c.beginPath();c.moveTo(m,n);c.lineTo(m+4*(m-X),n+4*(n-Y));c.stroke()
+ }
+}
+function group(n){return n===8||!n?0:n<8?1:2}
+function remaining(g){return game.balls.flatMap((b,n)=>b[2]<0&&group(n)===g?[n]:[])}
+function targets(turn=game.turn){
+ let g=game.groups[turn],list=g?remaining(g):remaining(1).concat(remaining(2))
+ return list.length?list:[8]
+}
+const seriesKey='cueLab.series.v1'
+let series={limit:5,results:[]}
+try{
+ const saved=JSON.parse(localStorage.getItem(seriesKey))
+ if([5,7].includes(saved?.limit)&&Array.isArray(saved.results)&&saved.results.length<=saved.limit&&saved.results.every(n=>n===0||n===1)){
+   series.limit=saved.limit
+   if([0,1].includes(saved.first))series.first=saved.first
+   else if(saved.results.length)series.first=0
+   for(const winner of saved.results){
+     series.results.push(winner)
+     if(standings().done)break
+   }
+ }
+}catch{}
+function saveSeries(){
+ try{localStorage.setItem(seriesKey,JSON.stringify(series))}catch{}
+}
+function standings(){
+ const {limit,results}=series
+ const human=results.filter(n=>n===0).length,cpu=results.length-human
+ const done=Math.max(human,cpu)>=Math.ceil(limit/2)
+ return {human,cpu,done,champion:human>cpu?'你':'机器人'}
+}
+function scoreboard(){
+ const {human,cpu,done,champion}=standings()
+ const {results,limit}=series
+ $('format').value=limit
+ $('myWins').textContent=human
+ $('cpuWins').textContent=cpu
+ $('roundText').textContent=done?'全场结束':'第 '+(results.length+(game.over?0:1))+' / '+limit+' 局'
+ $('history').innerHTML=Array.from({length:limit},(_,i)=>{
+ const n=results[i],title='第 '+(i+1)+' 局 · '+(n===0?'你胜':n===1?'机器人胜':'未结算')
+ return '<i class="'+(n===0?'human':n===1?'cpu':'')+'" title="'+title+'"></i>'
+ }).join('')
+ $('formatNote').textContent=limit===5?'先赢 3 局获胜':'先赢 4 局获胜'
+ $('next').hidden=!game.over
+ $('next').textContent=done?'再赛一场 →':'下一局 →'
+ if(done)$('turn').textContent=champion+'赢得整场比赛！'
+}
+function handUI(){
+ const enabled=game?.free&&!game.turn&&!game.over&&!frame
+ $('hand').hidden=!enabled
+ if(!enabled)return
+ $('place').textContent=game.placing?'原位瞄准':'重新摆球'
+ $('handText').textContent='你的自由球 · '+(game.placing?'点击空位或拖动白球摆放':'拖动台面瞄准，也可拖动白球重新摆放')
+}
+$('place').onclick=()=>{
+ game.placing=!game.placing
+ handUI();update()
+}
+function score(){
+ handUI()
+ $('score').innerHTML=game.groups.map((g,i)=>{
+ let list=g?targets(i):remaining(i+1)
+ return '<div class="player '+(i===game.turn&&!game.over&&!game.pending?'active':'')+'">'+(i?'机器人':'你')+' · '+(g?(list[0]===8?'打黑八':g===1?'小球':'大球'):'未分组')+'<div class="rack">'+(g?list.map(n=>'<span style="background:'+(n>8?'linear-gradient(white 18%,'+hue(n)+' 18% 82%,white 82%)':hue(n))+'">'+n+'</span>').join(''):'等待分球')+'</div></div>'
+ }).join('')
+ $('turn').textContent=game.over||((game.turn?'机器人':'你')+(game.open?'开球':game.free?' · 自由球':'的回合'))
+ $('toss').hidden=!game.pending
+ if(game.pending)$('turn').textContent='猜硬币 · 猜中你先开球'
+ scoreboard()
+}
+function clearSpot(u,v,skip=0){
+ return u>=11&&u<=889&&v>=11&&v<=439&&holes.every(([X,Y])=>H(X-u,Y-v)>25)&&game.balls.every(([X,Y,h],n)=>n===skip||h>=0||H(X-u,Y-v)>=22.1)
+}
+function spot(n){
+ for(let Y=225;Y<430;Y+=24)for(let X=n?675:220;X<885;X+=24)if(clearSpot(X,Y,n)){game.balls[n]=[X,Y,-1];return}
+}
+function guess(side){
+ if(!game?.pending)return
+ const face=crypto.getRandomValues(new Uint8Array(1))[0]&1
+ series.first=Number(face!==side)
+ saveSeries()
+ mode(true)
+ $('turn').textContent=(face?'反面':'正面')+' · '+(series.first?'机器人先开球':'猜中了，你先开球！')
+}
+$('heads').onclick=()=>guess(0)
+$('tails').onclick=()=>guess(1)
+function mode(vs){
+ frame=null;drag=null;lock(false);$('hand').hidden=true
+ for(let id of ['matchbar','rules'])$(id).hidden=!vs
+ for(let el of [$('presets'),$('legend'),document.querySelector('article'),document.querySelector('section>details')])el.hidden=vs
+ $('vs').classList.toggle('active',vs);$('solo').classList.toggle('active',!vs)
+ if(!vs){game=null;load(0);return}
+ let balls=[[225,225,-1]],order=[1,10,3,4,8,12,13,6,15,2,7,9,5,11,14]
+ for(let k=0;k<5;k++)for(let j=0;j<=k;j++)balls[order.shift()]=[630+k*19.12,225+(j-k/2)*22.06,-1]
+ game={balls,groups:[0,0],turn:((series.first??0)+series.results.length)%2,open:true,pending:series.first==null}
+ rec=null;x=y=a=0;$('power').value=96;$('status').textContent='已对准球堆，点击击球开局'
+ if(standings().done){
+ game.over='比赛结束';lock(true);$('status').textContent='本场已结束，点击再赛一场重新计分'
+ }else if(game.pending){
+ lock(true);$('strictRail').disabled=false;$('status').textContent='选择正面或反面决定首局开球方，之后轮流开球'
+ }else if(game.turn){
+ prepareBotBreak()
+ lock(true);$('status').textContent='机器人准备开球 · 力度 '+$('power').value+'% · '+label(x,y)
+ const current=game
+ setTimeout(()=>{if(game===current&&game.open&&!frame)fire()},1800)
+ }
+ score();update()
+}
+function prepareBotBreak(){
+ const [cue,apex]=game.balls
+ const vary=radius=>(Math.random()*2-1)*radius
+ // 在首球中心两侧小幅改变撞击厚度，避免擦过球堆。
+ a=A(apex[1]+vary(4)-cue[1],apex[0]-cue[0])
+ $('power').value=86+Math.floor(Math.random()*15)
+ x=vary(.22)
+ y=vary(.35)
+}
+function roll(angle,p,s,t,record){
+ const B=game.balls.map(([u,v,h])=>[u,v,h,0,0]),w=B[0],path=[],pots=[]
+ w[3]=C(angle)*p*.14;w[4]=S(angle)*p*.14
+ let first=0,rail=false
+ function save(){if(record)path.push(B.map(b=>b.slice(0,3)))}
+ save()
+ for(let k=0;k<850;k++){
+ let moving=false
+ for(let j=0;j<3;j++){
+ for(let b of B){
+ let speed=H(b[3],b[4]);if(!speed)continue
+ moving=true;b[0]+=b[3]/3;b[1]+=b[4]/3
+ if(b[0]<25||b[0]>875||b[1]<25||b[1]>425){
+ let h=holes.findIndex(([X,Y])=>H(X-b[0],Y-b[1])<(X===450?21:24))
+ if(h>=0){b[2]=h;b[3]=b[4]=0;pots.push(B.indexOf(b));continue}
+ }
+ let kick=b===w?s*speed*.3:0
+ for(let d=0;d<2;d++){
+ let max=d?439:889
+ if(b[d]<11||b[d]>max){
+ b[d]=clamp(b[d],11,max)
+ if((b[d]===11?1:-1)*b[d+3]<0){
+ b[4-d]+=(d?-1:1)*Math.sign(b[d+3])*kick;b[d+3]*=-.81
+ if(first)rail=true
+ if(b===w)s*=.5
+ }}
+ }
+ let f=Math.max(0,1-.008/H(b[3],b[4]));b[3]*=f;b[4]*=f
+ }
+ for(let i=0;i<15;i++){
+ let b=B[i];if(b[2]>=0)continue
+ for(let m=i+1;m<16;m++){
+ let o=B[m],dx=o[0]-b[0];if(o[2]>=0||Math.abs(dx)>=22)continue
+ let dy=o[1]-b[1],d=H(dx,dy);if(d>=22||!d)continue
+ dx/=d;dy/=d
+ let overlap=(22-d)/2
+ b[0]-=dx*overlap;b[1]-=dy*overlap;o[0]+=dx*overlap;o[1]+=dy*overlap
+ let q=(b[3]-o[3])*dx+(b[4]-o[4])*dy
+ if(q<=0)continue
+ let impulse=.98*q
+ if(!i&&!first){first=m;impulse-=.55*q*t}
+ b[3]-=dx*impulse;b[4]-=dy*impulse;o[3]+=dx*q*.98;o[4]+=dy*q*.98
+ }}
+ s*=.9987;t*=.9974
+ }
+ save();if(!moving)break
+ }
+ return {path,pots,first,rail}
+}
+function foul(r){
+ return r.pots.includes(0)?'母球落袋':!r.first?'未碰球':!targets().includes(r.first)?'先碰错球':$('strictRail').checked&&!r.pots.length&&!r.rail?'未进球且碰球后未碰库':''
+}
+function finish(r){
+ if(game.over)return
+ let bad=foul(r),legal=targets(),me=game.turn,who=me?'机器人':'你',eight=r.pots.includes(8)
+ game.balls=r.path.at(-1)
+ if(eight&&!game.open){
+ let win=!bad&&legal.includes(8)
+ const winner=win?me:1-me
+ game.over=winner?'机器人赢下本局':'你赢下本局！'
+ series.results.push(winner)
+ saveSeries()
+ $('status').textContent=who+(win?'合法打进黑八':bad?'犯规打进黑八 · '+bad:'提前打进黑八')
+ score();draw(game.balls);return
+ }
+ if(eight)spot(8)
+ let colored=r.pots.filter(group)
+ if(!game.open&&!bad&&!game.groups[me]&&colored.length){
+ game.groups[me]=group(colored[0]);game.groups[1-me]=3-game.groups[me]
+ }
+ let keep=!bad&&colored.some(n=>legal.includes(n))
+ game.turn=keep?me:1-me
+ game.open=false
+ game.free=Boolean(bad)
+ game.placing=game.free&&game.turn===0
+ if(r.pots.includes(0))spot(0)
+ $('status').textContent=who+(bad?'犯规 · '+bad+(r.first?'（先碰 '+r.first+' 号球）':'')+(game.turn?'，机器人获得自由球':'，你获得自由球'):colored.length?'打进 '+colored.join('、')+' 号球'+(keep?'，继续击球':'，换人'):'未进彩球，换人')+(eight?' · 黑八已重置':'')
+ x=y=0;$('power').value=48
+ let [u,v]=game.balls[0], [m,n]=game.balls[targets()[0]]
+ a=A(n-v,m-u);score();update()
+ if(game.turn){
+ let current=game
+ setTimeout(()=>{if(game!==current)return
+ bot();update()
+ setTimeout(()=>{if(game===current)fire()},750)
+ },550)
+ }else lock(false)
+}
+function fire(){
+ game.free=false;game.placing=false
+ handUI();score()
+ lock(true)
+ let r=roll(a,+$('power').value,x,y,true),begin=performance.now()
+ frame=r
+ function tick(now){
+ if(frame!==r)return
+ let i=clamp(Math.floor((now-begin)*.155),0,r.path.length-1)
+ draw(r.path[i])
+ if(i<r.path.length-1)requestAnimationFrame(tick)
+ else{frame=null;finish(r)}
+ }
+ requestAnimationFrame(tick)
+}
+function bot(){
+ let B=game.balls,legal=targets(),level=$('level').selectedIndex,options=[]
+ for(let n of legal){
+ let [m,l]=B[n]
+ for(let [X,Y] of holes){
+ let dir=A(Y-l,X-m),dx=C(dir),dy=S(dir),gx=m-22*dx,gy=l-22*dy
+ let positions=[B[0]]
+ if(game.free)for(let d of [115,65,200])if(clearSpot(m-d*dx,l-d*dy))positions.push([m-d*dx,l-d*dy,-1])
+ for(let w of positions){
+ let u=gx-w[0],v=gy-w[1],angle=A(v,u),cut=C(angle-dir)
+ if(cut<.28)continue
+ let p=Math.ceil(Math.sqrt(.048*(H(u,v)+H(X-m,Y-l)/(.95*cut*cut)))/.14)+5
+ if(p<=100)options.push({angle,p,w,cost:p+30*(1-cut)})
+ }
+ }}
+ options.sort((a,b)=>a.cost-b.cost)
+ let origin=B[0],best,high=-Infinity
+ for(let n of legal){
+ let [m,l]=B[n]
+ for(let off of [0,.4,-.4])options.push({angle:A(l-origin[1],m-origin[0])+off*22/H(l-origin[1],m-origin[0]),p:60,w:origin})
+ }
+ for(let i=0;i<28;i++)options.push({angle:i*PI/14,p:69,w:origin})
+ let trials=0
+ for(let shot of options){
+ B[0]=shot.w
+ let r=roll(shot.angle,shot.p,0,0,false)
+ let value=(foul(r)?-50:10)+(r.pots.some(n=>legal.includes(n))?30:0)-(r.pots.includes(8)&&(!legal.includes(8)||foul(r))?200:0)-(r.pots.includes(0)?10:0)
+ if(value>high){high=value;best=shot}
+ if(high>=40||(++trials>32&&high>=10))break
+ }
+ B[0]=best.w;a=best.angle+(Math.random()-.5)*[.075,.022,.003][level];$('power').value=best.p
+}
+$('vs').onclick=()=>{if(!game)mode(true)}
+$('solo').onclick=()=>{if(game)mode(false)}
+function restart(limit){
+ if(!standings().done&&(series.results.length||!game.open||frame)&&!confirm('重新开始比赛将清空局分和当前球局，确定继续吗？')){
+ $('format').value=series.limit
+ return
+ }
+ series={limit,results:[]}
+ saveSeries();mode(true)
+}
+$('format').onchange=()=>restart(+$('format').value)
+$('newgame').onclick=()=>restart(series.limit)
+$('next').onclick=()=>{
+ if(!game.over)return
+ if(standings().done)restart(series.limit)
+ else mode(true)
+}
+mode(true)
+
+</script></html>
